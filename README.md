@@ -1,5 +1,7 @@
 <div align="center">
 
+<img src="src/main/resources/assets/itemlimiter/icon.png" width="96" height="96" alt="ItemLimiter icon" />
+
 ![ItemLimiter Banner](docs/images/ItemLimiter-banner.png)
 
 **Restrict and balance vanilla Minecraft for your SMP server, now on Fabric.**
@@ -147,4 +149,4 @@ You need JDK 25. `gradle.properties` sets `org.gradle.java.home` to a local JDK 
 ## Credits
 
 - Original plugin: **[PanHaskins/ItemLimiter](https://github.com/PanHaskins/ItemLimiter)**
-- Fabric port and additions: this fork
+- Fabric port and additions: **[tame-t](https://github.com/tame-t)**
