@@ -113,3 +113,9 @@ buildNumber.properties
 
 # Common working directory
 run/
+
+# Fabric
+build/
+.gradle/
+.idea/
+*.iml
