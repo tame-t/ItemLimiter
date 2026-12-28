@@ -7,6 +7,11 @@
 	"authors": ["tame-t"],
 	"contributors": ["PanHaskins (original ItemLimiter plugin)"],
 	"icon": "assets/itemlimiter/icon.png",
+	"contact": {
+		"homepage": "https://github.com/tame-t/ItemLimiter",
+		"sources": "https://github.com/tame-t/ItemLimiter",
+		"issues": "https://github.com/tame-t/ItemLimiter/issues"
+	},
 	"environment": "*",
 	"entrypoints": {
 		"main": ["me.panhaskins.itemLimiter.ItemLimiter"]
