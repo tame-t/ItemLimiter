@@ -64,7 +64,7 @@ Vanilla item type or an external-plugin reference. Inside `exception.items.*` th
 | `nexo-` | Nexo | `nexo-magic_apple` |
 | `mmoitems-` | MMOItems (`TYPE:ID`) | `mmoitems-SWORD:CUTLASS` |
 
-> External-plugin descriptors only match when that plugin is installed. Otherwise the descriptor logs a warning at load and never matches at runtime.
+> On Fabric only vanilla/modded item ids and `basehead-` work. The `hdb-`, `itemsadder-`, `oraxen-`, `nexo-` and `mmoitems-` prefixes are Bukkit plugins: such descriptors log a warning at load and never match.
 
 ```yaml
 material: "GOLDEN_APPLE"

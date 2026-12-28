@@ -80,7 +80,7 @@ Triggers are actions that start a cooldown. You set them in `cooldown.trigger`.
 ### How Triggers Work
 
 1. A player does an action (e.g., throws an Ender Pearl)
-2. The plugin checks if the item has a cooldown with that trigger
+2. The mod checks if the item has a cooldown with that trigger
 3. If the player is on cooldown -> the action is **stopped** and the player gets a message
 4. If NOT on cooldown -> the action works and the cooldown timer starts
 

@@ -14,7 +14,7 @@ You can use different formats in messages. ItemLimiter uses [MiniMessage](https:
 | Gradients | `{#FF0000>}text{#0000FF<}` | Color fade from red to blue |
 | MiniMessage | `<gold>Gold text</gold>` | MiniMessage format |
 
-If you have **PlaceholderAPI** installed, you can also use its placeholders (e.g., `%player_name%`).
+
 
 ---
 

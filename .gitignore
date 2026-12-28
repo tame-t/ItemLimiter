@@ -1,7 +1,6 @@
 # User-specific stuff
 .idea/
 .claude/
-.mvn/
 
 *.iml
 *.ipr
@@ -115,8 +114,8 @@ buildNumber.properties
 # Common working directory
 run/
 
-# Fabric port
-fabric/.gradle/
-fabric/build/
-fabric/run/
-!fabric/gradle/wrapper/gradle-wrapper.jar
+# Gradle / Fabric
+.gradle/
+build/
+run/
+!gradle/wrapper/gradle-wrapper.jar

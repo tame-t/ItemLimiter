@@ -10,7 +10,7 @@ ItemLimiter can limit enchantments and potion effects with extra options that re
 
 Enchantment names use this format: `NAME_ENCHANT`
 
-The name before `_ENCHANT` must match a [Bukkit Enchantment](https://hub.spigotmc.org/javadocs/bukkit/org/bukkit/enchantments/Enchantment.html) name (e.g., `SHARPNESS`, `MENDING`, `EFFICIENCY`). You can find all enchantment names in the [Spigot API docs](https://hub.spigotmc.org/javadocs/bukkit/org/bukkit/enchantments/Enchantment.html).
+The name before `_ENCHANT` is the enchantment id in capitals (e.g., `SHARPNESS`, `MENDING`, `EFFICIENCY`, `WIND_BURST`), the same names `/enchant` uses.
 
 ```yaml
 SHARPNESS_ENCHANT:

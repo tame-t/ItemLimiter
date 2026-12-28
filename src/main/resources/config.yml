@@ -18,6 +18,8 @@ placeholders:
 #   %left_sources% - Remaining allowed acquisitions (∞ if no global limit)
 #   %x%, %y%, %z%  - Coordinates of the player or block source
 notification:
+  # Seconds between repeated inventory-limit messages ("item removed", "you can only hold X more")
+  inventory_message_cooldown: 10
   sources:
     "10": "<yellow>%left_sources% items left for %item%."
     "5": "<yellow>%left_sources% items left for %item%."

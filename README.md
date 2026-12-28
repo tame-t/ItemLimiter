@@ -11,10 +11,10 @@ Cooldowns, inventory caps, acquisition limits, and source blocking, all in simpl
 
 </div>
 
-> **This is a fork of [PanHaskins/ItemLimiter](https://github.com/PanHaskins/ItemLimiter)**, a Paper plugin.
-> It adds a **Fabric port for Minecraft 26.2** in [`fabric/`](fabric/), plus a few new options.
+> **This is a fork of [PanHaskins/ItemLimiter](https://github.com/PanHaskins/ItemLimiter)**, a Paper plugin,
+> rewritten as a **Fabric mod for Minecraft 26.2** with a few new options.
 > All credit for the original design, config format and docs goes to PanHaskins.
-> The original Paper plugin source is still in [`src/`](src/) and is unchanged.
+> This repo only contains the Fabric mod; the Paper plugin lives in the original repo.
 
 ---
 
@@ -139,11 +139,10 @@ The config format matches the original plugin, so its docs still apply (bar the 
 ## Building
 
 ```sh
-cd fabric
-./gradlew build          # jar in fabric/build/libs/
+./gradlew build          # jar in build/libs/
 ./gradlew runGameTest    # in-game test suite (simulated players)
 ```
-You need JDK 25. `fabric/gradle.properties` sets `org.gradle.java.home` to a local JDK path; change or remove that line on your machine.
+You need JDK 25. `gradle.properties` sets `org.gradle.java.home` to a local JDK path; change or remove that line on your machine.
 
 ## Credits
 

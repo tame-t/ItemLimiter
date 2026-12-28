@@ -4,7 +4,7 @@ The `items.yml` file is where you set all item rules. Each item has its own sect
 
 ## Item Name Format
 
-The item name tells the plugin what type it is:
+The item name tells the mod what type it is:
 
 | Ending | Type | Example |
 |--------|------|---------|
@@ -12,8 +12,8 @@ The item name tells the plugin what type it is:
 | `_POTION` | Potion effect | `STRENGTH_POTION`, `SPEED_POTION` |
 | `_ENCHANT` | Enchantment | `SHARPNESS_ENCHANT`, `MENDING_ENCHANT` |
 
-Regular items use [Bukkit Material](https://hub.spigotmc.org/javadocs/bukkit/org/bukkit/Material.html) names.
-Enchantments use [Bukkit Enchantment](https://hub.spigotmc.org/javadocs/bukkit/org/bukkit/enchantments/Enchantment.html) names with `_ENCHANT` at the end.
+Regular items use the item id in capitals (`minecraft:ender_pearl` → `ENDER_PEARL`). Modded items use their full id, e.g. `"mymod:ruby"`.
+Enchantments use the enchantment id in capitals with `_ENCHANT` at the end (`minecraft:sharpness` → `SHARPNESS_ENCHANT`).
 Potions use [Minecraft potion type](https://hub.spigotmc.org/javadocs/bukkit/org/bukkit/potion/PotionType.html) names with `_POTION` at the end (e.g., `STRENGTH_POTION`, `SWIFTNESS_POTION`). One entry covers all variants (normal, splash, lingering, long, strong). See [Enchantments & Potions](Enchantments-and-Potions) for the full list.
 
 > See [Enchantments & Potions](Enchantments-and-Potions) for more details on enchantment and potion rules.
@@ -53,7 +53,7 @@ ITEM_NAME:
 
 ### `in_inventory`
 
-Sets the max number of this item a player can have in their inventory. The plugin checks this when:
+Sets the max number of this item a player can have in their inventory. The mod checks this when:
 - A player picks up an item
 - A player clicks in their inventory
 - A player joins the server
@@ -68,7 +68,7 @@ GOLDEN_APPLE:
 
 ### `sources.per_player`
 
-Sets how many times one player can get this item. This is saved in the database. Use `-1` or leave it out for no limit.
+Sets how many times one player can get this item. This is saved per world in `itemlimiter_usage.json`. Use `-1` or leave it out for no limit.
 
 > **Important:** `per_player` doesn't work for all sources. See the [Sources table](Sources-and-Triggers#regular-item-sources) for which sources support it.
 
@@ -122,7 +122,7 @@ After hitting a mob with this axe, the player can't hit, break, or interact with
 
 ### Client-Side Display
 
-If [PacketEvents](https://github.com/retrooper/packetevents) is installed, players see the vanilla cooldown bar on their hotbar. Without it, cooldowns still work server-side but the bar won't show.
+Players see the vanilla cooldown bar on their hotbar. The cooldown is per item type, so every item of that type shows the bar.
 
 ### All Triggers
 
@@ -221,7 +221,7 @@ This makes a rare weapon: only 5 on the server, 1 per player, can't be crafted, 
 
 ## Default Examples
 
-These are the items that come with the plugin:
+These are the items that come with the mod:
 
 ```yaml
 MACE:

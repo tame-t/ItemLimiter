@@ -39,7 +39,7 @@ exception:
 
 ## Items
 
-Each entry under `items:` is an [item descriptor](Item-Format). The plugin walks them **top to bottom** and stops on the first match, so put cheap, common entries first for the fastest lookup.
+Each entry under `items:` is an [item descriptor](Item-Format). The mod walks them **top to bottom** and stops on the first match, so put cheap, common entries first for the fastest lookup.
 
 ```yaml
 exception:

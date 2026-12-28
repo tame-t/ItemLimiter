@@ -1,117 +1,110 @@
 package me.panhaskins.itemLimiter;
 
-import me.panhaskins.itemLimiter.cooldown.CooldownPacketListener;
-import me.panhaskins.itemLimiter.listener.PotionEffectListener;
-import me.panhaskins.itemLimiter.listener.SourceListener;
-import me.panhaskins.itemLimiter.listener.TriggerListener;
-import me.panhaskins.itemLimiter.listener.InventoryListener;
 import me.panhaskins.itemLimiter.data.ConfigItems;
 import me.panhaskins.itemLimiter.data.UsageTracker;
-import me.panhaskins.itemLimiter.utils.ConfigManager;
-import me.panhaskins.itemLimiter.utils.database.DatabaseManager;
-import me.panhaskins.itemLimiter.utils.database.QueryBuilder;
-import me.panhaskins.itemLimiter.utils.item.ItemMaterialRegistry;
-import me.panhaskins.itemLimiter.utils.item.materials.HeadDatabaseMaterial;
-import me.panhaskins.itemLimiter.utils.item.materials.ItemsAdderMaterial;
-import me.panhaskins.itemLimiter.utils.item.materials.MMOItemsMaterial;
-import me.panhaskins.itemLimiter.utils.item.materials.NativeHeadMaterial;
-import me.panhaskins.itemLimiter.utils.item.materials.NexoMaterial;
-import me.panhaskins.itemLimiter.utils.item.materials.OraxenMaterial;
-import me.panhaskins.itemLimiter.utils.item.materials.VanillaMaterial;
+import me.panhaskins.itemLimiter.model.Trigger;
+import me.panhaskins.itemLimiter.util.Yaml;
+import net.fabricmc.api.ModInitializer;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
+import net.fabricmc.fabric.api.event.player.AttackBlockCallback;
+import net.fabricmc.fabric.api.event.player.AttackEntityCallback;
+import net.fabricmc.fabric.api.event.player.PlayerBlockBreakEvents;
+import net.fabricmc.fabric.api.event.player.UseBlockCallback;
+import net.fabricmc.fabric.api.event.player.UseEntityCallback;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
+import net.fabricmc.loader.api.FabricLoader;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.Shearable;
+import net.minecraft.world.item.HoeItem;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.block.BeehiveBlock;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.CaveVines;
+import net.minecraft.world.level.block.SweetBerryBushBlock;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.storage.LevelResource;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
-import org.bukkit.plugin.PluginManager;
-import org.bukkit.plugin.java.JavaPlugin;
+import java.nio.file.Path;
 
-public final class ItemLimiter extends JavaPlugin {
-
-    private ConfigManager configManager;
-    private DatabaseManager databaseManager;
-    private ConfigItems items;
-    private UsageTracker usageTracker;
-    private ItemMaterialRegistry materialRegistry;
-    private CooldownPacketListener cooldownPackets;
-
-    @Override
-    public void onEnable() {
-        configManager = new ConfigManager(this, "items.yml", "config.yml", "messages.yml", "examples.yml");
-        databaseManager = new DatabaseManager(this, configManager.getConfig("config.yml").getConfigurationSection("database"));
-
-        try {
-            QueryBuilder.create(databaseManager).createTable(
-                    "usage_stats",
-                    "uuid VARCHAR(36) NOT NULL",
-                    "category VARCHAR(32) NOT NULL",
-                    "target VARCHAR(64) NOT NULL",
-                    "action VARCHAR(32) NOT NULL",
-                    "count INT DEFAULT 0",
-                    "last_used TIMESTAMP",
-                    "PRIMARY KEY (uuid, category, target, action)"
-            );
-        } catch (QueryBuilder.QueryExecutionException e) {
-            getLogger().severe("Failed to create database table: " + e.getMessage());
-            getServer().getPluginManager().disablePlugin(this);
-            return;
-        }
-
-        materialRegistry = buildMaterialRegistry();
-        items = new ConfigItems(this);
-        usageTracker = new UsageTracker(this, databaseManager, getLogger());
-        usageTracker.loadCache();
-
-        PluginManager pluginManager = getServer().getPluginManager();
-        if (pluginManager.isPluginEnabled("packetevents")) {
-            cooldownPackets = new CooldownPacketListener(this);
-            cooldownPackets.rebuildCache(items.buildMaterialIndex());
-        }
-
-        pluginManager.registerEvents(new InventoryListener(this), this);
-        pluginManager.registerEvents(new SourceListener(this), this);
-        pluginManager.registerEvents(new TriggerListener(this), this);
-        pluginManager.registerEvents(new PotionEffectListener(this), this);
-    }
+public final class ItemLimiter implements ModInitializer {
+    public static final Logger LOGGER = LoggerFactory.getLogger("ItemLimiter");
 
     @Override
-    public void onDisable() {
-        if (cooldownPackets != null) {
-            cooldownPackets.close();
-            cooldownPackets = null;
-        }
-        getServer().getAsyncScheduler().cancelTasks(this);
-        if (usageTracker != null) usageTracker.saveAll();
-        if (databaseManager != null) databaseManager.close();
+    public void onInitialize() {
+        ServerLifecycleEvents.SERVER_STARTED.register(ItemLimiter::start);
+        ServerLifecycleEvents.SERVER_STOPPING.register(server -> {
+            if (Limiter.usage != null) Limiter.usage.close();
+            Limiter.unload();
+        });
+        ServerTickEvents.END_SERVER_TICK.register(server -> Limiter.tick());
+
+        ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> {
+            ServerPlayer player = handler.getPlayer();
+            Limiter.runNextTick(() -> Limiter.checkInventory(player, null));
+        });
+        ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> Limiter.forgetPlayer(handler.getPlayer().getUUID()));
+
+        AttackEntityCallback.EVENT.register((player, level, hand, entity, hit) ->
+                player instanceof ServerPlayer sp && Limiter.handleUse(sp, sp.getMainHandItem(), Trigger.DAMAGE)
+                        ? InteractionResult.FAIL : InteractionResult.PASS);
+
+        PlayerBlockBreakEvents.BEFORE.register((level, player, pos, state, blockEntity) ->
+                !(player instanceof ServerPlayer sp) || !Limiter.handleUse(sp, sp.getMainHandItem(), Trigger.BLOCK_BREAK));
+
+        AttackBlockCallback.EVENT.register((player, level, hand, pos, direction) ->
+                player instanceof ServerPlayer sp && Limiter.handleUse(sp, sp.getItemInHand(hand), Trigger.INTERACT)
+                        ? InteractionResult.FAIL : InteractionResult.PASS);
+
+        UseBlockCallback.EVENT.register((player, level, hand, hit) -> {
+            if (!(player instanceof ServerPlayer sp)) return InteractionResult.PASS;
+            ItemStack stack = sp.getItemInHand(hand);
+            BlockState state = level.getBlockState(hit.getBlockPos());
+            boolean blocked = Limiter.handleUse(sp, stack, Trigger.INTERACT);
+            if (!blocked && stack.is(Items.SHEARS) && (state.is(Blocks.PUMPKIN)
+                    || state.getBlock() instanceof BeehiveBlock && state.getValue(BeehiveBlock.HONEY_LEVEL) >= BeehiveBlock.MAX_HONEY_LEVELS)) {
+                blocked = Limiter.handleUse(sp, stack, Trigger.SHEAR);
+            }
+            if (!blocked && hand == InteractionHand.MAIN_HAND && stack.getItem() instanceof HoeItem && isHarvestable(state)) {
+                blocked = Limiter.handleUse(sp, stack, Trigger.BLOCK_BREAK);
+            }
+            if (!blocked) return InteractionResult.PASS;
+            Limiter.resync(sp);
+            return InteractionResult.FAIL;
+        });
+
+        UseEntityCallback.EVENT.register((player, level, hand, entity, hit) -> {
+            if (!(player instanceof ServerPlayer sp)) return InteractionResult.PASS;
+            ItemStack stack = sp.getItemInHand(hand);
+            if (stack.is(Items.SHEARS) && entity instanceof Shearable shearable && shearable.readyForShearing()
+                    && Limiter.handleUse(sp, stack, Trigger.SHEAR)) {
+                Limiter.resync(sp);
+                return InteractionResult.FAIL;
+            }
+            return InteractionResult.PASS;
+        });
     }
 
-    public ConfigManager getConfigManager() {
-        return configManager;
+    /** Right-click harvests that Bukkit reports as PlayerHarvestBlockEvent. */
+    private static boolean isHarvestable(BlockState state) {
+        return state.getBlock() instanceof SweetBerryBushBlock && state.getValue(SweetBerryBushBlock.AGE) > 1
+                || state.getBlock() instanceof CaveVines && state.getValue(CaveVines.BERRIES);
     }
 
-    public ConfigItems getItems() {
-        return items;
-    }
-
-    public UsageTracker getUsageTracker() {
-        return usageTracker;
-    }
-
-    public ItemMaterialRegistry getMaterialRegistry() {
-        return materialRegistry;
-    }
-
-    public CooldownPacketListener getCooldownPackets() {
-        return cooldownPackets;
-    }
-
-    private ItemMaterialRegistry buildMaterialRegistry() {
-        ItemMaterialRegistry registry = new ItemMaterialRegistry();
-        // Longest prefix wins via Registry sort
-        registry.register(new NativeHeadMaterial.Factory());
-        registry.register(new HeadDatabaseMaterial.Factory(this));
-        registry.register(new ItemsAdderMaterial.Factory(this));
-        registry.register(new OraxenMaterial.Factory(this));
-        registry.register(new NexoMaterial.Factory(this));
-        registry.register(new MMOItemsMaterial.Factory(this));
-        // Fallback (must be last, prefix == "")
-        registry.register(new VanillaMaterial.Factory(getLogger()));
-        return registry;
+    private static void start(MinecraftServer server) {
+        Path dir = FabricLoader.getInstance().getConfigDir().resolve("itemlimiter");
+        Yaml config = Yaml.load(dir, "config.yml");
+        Yaml messages = Yaml.load(dir, "messages.yml");
+        Yaml.load(dir, "examples.yml");
+        ConfigItems items = new ConfigItems(Yaml.load(dir, "items.yml"), server.registryAccess());
+        UsageTracker usage = new UsageTracker(server.getWorldPath(LevelResource.ROOT).resolve("itemlimiter_usage.json"));
+        Limiter.load(server, items, usage, config, messages);
+        LOGGER.info("ItemLimiter enabled (config: {})", dir);
     }
 }
