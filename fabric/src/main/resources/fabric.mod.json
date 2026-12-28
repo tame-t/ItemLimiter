@@ -1,0 +1,22 @@
+{
+	"schemaVersion": 1,
+	"id": "itemlimiter",
+	"version": "${version}",
+	"name": "ItemLimiter",
+	"description": "Limit how many items players can have, craft, gain from loot and set cooldowns on usage. Server-side only.",
+	"authors": ["PanHaskins"],
+	"environment": "*",
+	"entrypoints": {
+		"main": ["me.panhaskins.itemLimiter.ItemLimiter"]
+	},
+	"mixins": ["itemlimiter.mixins.json"],
+	"depends": {
+		"fabricloader": ">=0.20.1",
+		"minecraft": "~26.2",
+		"java": ">=25",
+		"fabric-api": "*"
+	},
+	"custom": {
+		"modmenu": { "badges": [] }
+	}
+}

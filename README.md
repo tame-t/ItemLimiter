@@ -2,19 +2,23 @@
 
 ![ItemLimiter Banner](docs/images/ItemLimiter-banner.png)
 
-**Restrict and balance vanilla Minecraft for your SMP server.**
+**Restrict and balance vanilla Minecraft for your SMP server, now on Fabric.**
 Cooldowns, inventory caps, acquisition limits, and source blocking, all in simple YAML.
 
-[![Java 21](https://img.shields.io/badge/Java-21-orange?style=flat-square)](https://adoptium.net/)
-[![Paper 1.21+](https://img.shields.io/badge/Paper-1.21+-blue?style=flat-square)](https://papermc.io/)
-[![Release](https://img.shields.io/github/v/release/PanHaskins/ItemLimiter?style=flat-square)](https://github.com/PanHaskins/ItemLimiter/releases)
-[![Wiki](https://img.shields.io/badge/docs-Wiki-success?style=flat-square)](https://github.com/PanHaskins/ItemLimiter/wiki)
+[![Fabric 26.2](https://img.shields.io/badge/Fabric-26.2-dbd0b4?style=flat-square)](https://fabricmc.net/)
+[![Java 25](https://img.shields.io/badge/Java-25-orange?style=flat-square)](https://adoptium.net/)
+[![Server-side](https://img.shields.io/badge/client-not%20required-success?style=flat-square)](#install)
 
 </div>
 
+> **This is a fork of [PanHaskins/ItemLimiter](https://github.com/PanHaskins/ItemLimiter)**, a Paper plugin.
+> It adds a **Fabric port for Minecraft 26.2** in [`fabric/`](fabric/), plus a few new options.
+> All credit for the original design, config format and docs goes to PanHaskins.
+> The original Paper plugin source is still in [`src/`](src/) and is unchanged.
+
 ---
 
-## Three systems, one plugin
+## Three systems, one mod
 
 <p align="center">
   <img src="docs/images/limited-cooldown.gif" width="390" height="320" alt="Cooldowns: delay reuse of tools, weapons and consumables" />
@@ -22,24 +26,37 @@ Cooldowns, inventory caps, acquisition limits, and source blocking, all in simpl
   <img src="docs/images/limited-sources.gif" width="390" height="320" alt="Source blocking: disable crafting, trading, loot and other sources" />
 </p>
 
-
 Each item in `items.yml` picks any mix of the three. Leave out what you don't need.
 
 ## Also supported
 
-- **Acquisition caps**: per-player and global limits, persisted across restarts
-- **Enchantment rules**: max level + per-source blocking (anvil, table, loot, trading…)
-- **Potion rules**: level + duration caps, covers splash / lingering / long / strong in one entry
+- **Acquisition caps**: per-player and global limits, saved per world
+- **Enchantment rules**: max level, per-item allowed enchantments, and per-source caps for villagers and the enchanting table
+- **Potion rules**: level and duration caps; one entry covers splash, lingering, long and strong
 - **World restrictions**: whitelist or blacklist per item
-- **Exceptions**: per-rule bypass via permission or item descriptor (named items, custom model data, external plugin items)
-- **MySQL / SQLite**: pick either, data survives restarts
-- **MiniMessage**: gradients, hex, legacy codes, PlaceholderAPI
-- **Client cooldown bar**: via optional [PacketEvents](https://github.com/retrooper/packetevents)
+- **Exceptions**: per-rule bypass by permission or by item descriptor (named items, lore, custom model data…)
+- **Formatting**: MiniMessage, gradients, hex and legacy `&` codes
+- **Vanilla cooldown bar**: shown on the hotbar, no extra mod needed
+
+## Install
+
+1. Download the jar from this repo's Releases, or build it yourself (see [Building](#building)).
+2. Put the jar and [Fabric API](https://modrinth.com/mod/fabric-api) in your `mods/` folder.
+   It's server-side only, so players don't need to install it. It also works in singleplayer.
+3. Start the server once. The config is created in `config/itemlimiter/`.
+4. Edit `config/itemlimiter/items.yml` and restart. Config is only read on startup; there is no reload command.
+
+| | Version |
+|---|---|
+| **Minecraft** | 26.2 |
+| **Fabric Loader** | 0.20.1+ |
+| **Fabric API** | 0.161+ for 26.2 |
+| **Java** | 25+ |
 
 ## Quick start
 
 ```yaml
-# plugins/ItemLimiter/items.yml
+# config/itemlimiter/items.yml
 ENDER_PEARL:
   limit:
     in_inventory: 8
@@ -47,32 +64,88 @@ ENDER_PEARL:
     time: 60
     trigger:
       - THROW
-  blacklist_sources:
-    - MOB_DROPS
-    - TRADING
-    - BARTERING
+
+TOTEM_OF_UNDYING:
+  limit:
+    in_inventory: 1
+
+SHARPNESS_ENCHANT:
+  max_level: 4
 ```
 
-1. Grab the JAR from [Releases](https://github.com/PanHaskins/ItemLimiter/releases)
-2. Drop it in `plugins/`, start the server
-3. Edit `plugins/ItemLimiter/items.yml`, restart
+## New in this fork
 
-## Requirements
+### `allowed_enchantments` (per item)
+Any enchantment not in the list is removed from that item only. Other items keep theirs.
+```yaml
+MACE:
+  allowed_enchantments: [wind_burst, mending, unbreaking]
+```
+This applies to anvils, loot, trades and items players already have. The enchanting table also stops offering anything outside the list.
 
-| | Version | Notes |
-|---|---|---|
-| **Paper** (Purpur, Folia) | 1.21+ | Spigot not supported |
-| **Java** | 21+ | |
-| **PacketEvents** | latest | *optional*, client cooldown bar |
-| **PlaceholderAPI** | 2.11+ | *optional*, placeholders in messages |
+### `villager` and `enchanting_table` (per enchantment)
+Each value is the highest level that source may give. `0` means never; leave the flag out for no limit.
+```yaml
+BREACH_ENCHANT:
+  max_level: 0          # removed from loot, fishing, anvils and existing items
+  villager: 0           # villagers / wandering traders never sell it
+  enchanting_table: 0   # the enchanting table never offers it
+```
+- **Villagers:** new villagers roll a different trade instead. Existing villagers lose a matching trade when their trade screen is opened.
+- **Enchanting table:** with `0` it never rolls the enchantment and picks something else. Any other number caps the level it gives.
+
+### `notification.inventory_message_cooldown` (config.yml)
+Sets the minimum seconds between repeated "item removed" and "you can only hold X more" messages. The default is `10`.
+
+## Differences from the Paper plugin
+
+| Paper plugin | Fabric port |
+|---|---|
+| MySQL / SQLite | JSON file per world (`<world>/itemlimiter_usage.json`) |
+| Bukkit permissions | [fabric-permissions-api](https://github.com/lucko/fabric-permissions-api) (works with LuckPerms). Without a permissions mod, operators pass permission checks, the same as Bukkit's default |
+| World names (`world_nether`) | Dimension ids (`the_nether`, `minecraft:the_end`). `world`, `world_nether` and `world_the_end` still work |
+| PlaceholderAPI, PacketEvents | Not supported |
+| Oraxen / Nexo / ItemsAdder / MMOItems / HeadDatabase materials | Not available on Fabric: they log a warning and never match. `basehead-` heads work |
+| `in_inventory` left out = 0 (banned) | Left out = no limit, as the docs describe |
+
+The port also fixes several issues from the original:
+- three item-duplication bugs: partial pickup, the brewing-stand ingredient, and shift-clicking out of result slots
+- shift-click crafting can no longer go past `per_player`
+
+> **Gotcha:** a source in `blacklist_sources` only blocks when `limit.sources` is also set.
+> Use `global: 0` to block it completely, as in the original plugin:
+> ```yaml
+> NETHERITE_CHESTPLATE:
+>   blacklist_sources: [SMITHING]
+>   limit:
+>     in_inventory: 0
+>     sources:
+>       global: 0
+> ```
 
 ## Documentation
 
-Full configuration reference lives on the **[Wiki](https://github.com/PanHaskins/ItemLimiter/wiki)**:
+The config format matches the original plugin, so its docs still apply (bar the differences above):
 
-- [Items Configuration](https://github.com/PanHaskins/ItemLimiter/wiki/Items-Configuration) → every option, explained
-- [Sources & Triggers](https://github.com/PanHaskins/ItemLimiter/wiki/Sources-and-Triggers) → all 13 sources, all 8 triggers
-- [Enchantments & Potions](https://github.com/PanHaskins/ItemLimiter/wiki/Enchantments-and-Potions) → level and duration caps
-- [Exceptions](https://github.com/PanHaskins/ItemLimiter/wiki/Exceptions) → per-rule bypass via permission or item descriptor
-- [Database Setup](https://github.com/PanHaskins/ItemLimiter/wiki/Database-Setup) → MySQL / SQLite
-- [Messages](https://github.com/PanHaskins/ItemLimiter/wiki/Messages) → MiniMessage, placeholders, notifications
+- [Items Configuration](docs/wiki-Items-Configuration.md): every option, explained
+- [Sources & Triggers](docs/wiki-Sources-and-Triggers.md): all 13 sources and all 8 triggers
+- [Enchantments & Potions](docs/wiki-Enchantments-and-Potions.md): level and duration caps
+- [Exceptions](docs/wiki-Exceptions.md): per-rule bypass by permission or item descriptor
+- [Item Format](docs/wiki-Item-Format.md): every field an item descriptor accepts
+- [Messages](docs/wiki-Messages.md): MiniMessage, placeholders, notifications
+
+`config/itemlimiter/examples.yml` shows every option with comments.
+
+## Building
+
+```sh
+cd fabric
+./gradlew build          # jar in fabric/build/libs/
+./gradlew runGameTest    # in-game test suite (simulated players)
+```
+You need JDK 25. `fabric/gradle.properties` sets `org.gradle.java.home` to a local JDK path; change or remove that line on your machine.
+
+## Credits
+
+- Original plugin: **[PanHaskins/ItemLimiter](https://github.com/PanHaskins/ItemLimiter)**
+- Fabric port and additions: this fork
