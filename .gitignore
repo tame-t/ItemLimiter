@@ -113,9 +113,3 @@ buildNumber.properties
 
 # Common working directory
 run/
-
-# Gradle / Fabric
-.gradle/
-build/
-run/
-!gradle/wrapper/gradle-wrapper.jar
